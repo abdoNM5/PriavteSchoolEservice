@@ -1,0 +1,47 @@
+package ma.ecole.api.controller;
+
+import jakarta.validation.Valid;
+import ma.ecole.api.dto.*;
+import ma.ecole.api.entity.*;
+import ma.ecole.api.service.TeacherService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import ma.ecole.api.repository.UserRepository;
+
+@RestController
+@RequestMapping("/api/v1/teacher")
+public class TeacherController {
+
+    private final TeacherService teacherService;
+    private final UserRepository userRepository;
+
+    public TeacherController(TeacherService teacherService, UserRepository userRepository) {
+        this.teacherService = teacherService;
+        this.userRepository = userRepository;
+    }
+
+    private Long getUserId(Authentication auth) {
+        return userRepository.findByEmail(auth.getName()).orElseThrow().getId();
+    }
+
+    @PostMapping("/courses")
+    public ResponseEntity<CourseResponse> createCourse(@Valid @RequestBody CreateCourseRequest request, Authentication authentication) {
+        return ResponseEntity.ok(teacherService.createCourse(getUserId(authentication), request));
+    }
+
+    @PostMapping("/classrooms/{classroomId}/assignments")
+    public ResponseEntity<AssignmentResponse> createAssignment(@PathVariable Long classroomId, @Valid @RequestBody CreateAssignmentRequest request, Authentication authentication) {
+        return ResponseEntity.ok(teacherService.createAssignment(getUserId(authentication), request, classroomId));
+    }
+
+    @PostMapping("/classrooms/{classroomId}/announcements")
+    public ResponseEntity<AnnouncementResponse> createAnnouncement(@PathVariable Long classroomId, @Valid @RequestBody CreateAnnouncementRequest request, Authentication authentication) {
+        return ResponseEntity.ok(teacherService.createAnnouncement(getUserId(authentication), request, classroomId));
+    }
+
+    @PostMapping("/students/{studentId}/grades")
+    public ResponseEntity<GradeResponse> assignGrade(@PathVariable Long studentId, @Valid @RequestBody CreateGradeRequest request, Authentication authentication) {
+        return ResponseEntity.ok(teacherService.assignGrade(getUserId(authentication), studentId, request));
+    }
+}
