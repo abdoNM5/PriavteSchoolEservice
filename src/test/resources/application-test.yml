@@ -1,11 +1,19 @@
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration
   datasource:
-    url: ${SCHOOL_TEST_DB_URL:jdbc:h2:mem:school;MODE=MariaDB;DB_CLOSE_DELAY=-1}
+    url: ${SCHOOL_TEST_DB_URL:jdbc:h2:mem:school;MODE=PostgreSQL;NON_KEYWORDS=MONTH;DB_CLOSE_DELAY=-1}
     username: ${SCHOOL_TEST_DB_USER:sa}
     password: ${SCHOOL_TEST_DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: create-drop
+  kafka:
+    admin:
+      auto-create: false
 
 app:
   jwt:
@@ -15,4 +23,4 @@ app:
     email: admin@example.test
     password: test-admin-setup
   notifications:
-    dispatch: false
+    enabled: false

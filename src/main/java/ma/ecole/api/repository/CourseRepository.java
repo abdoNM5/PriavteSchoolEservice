@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface CourseRepository extends JpaRepository<Course, Long> {
     List<Course> findByClassroomId(Long classroomId);
+    boolean existsByIdAndClassroom_Id(Long courseId, Long classroomId);
+    boolean existsByIdAndClassroom_Teachers_Id(Long courseId, Long teacherId);
 }

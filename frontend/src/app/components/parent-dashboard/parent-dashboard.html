@@ -1,0 +1,85 @@
+<h1 class="mb-5 text-2xl font-semibold">Family dashboard</h1>
+<section class="school-panel mb-5">
+  <h2 class="mb-3 text-lg font-semibold">Children</h2>
+  @if (childError()) {
+    <p class="school-error" role="alert">{{ childError() }}</p>
+  } @else if (children(); as childrenList) {
+    @if (childrenList.length) {
+      <div class="school-form max-w-md">
+        <label>Child
+          <select [ngModel]="childId()" (ngModelChange)="childId.set($event)">
+            @for (child of childrenList; track child.id) {
+              <option [ngValue]="child.id">{{ name(child) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    } @else {
+      <p class="text-gray-600">Ask the school to link your account to your child.</p>
+    }
+  } @else {
+    <p role="status">Loading children…</p>
+  }
+</section>
+
+@if (schoolworkError()) {
+  <p class="school-error mb-4" role="alert">{{ schoolworkError() }}</p>
+}
+@if (schoolwork(); as work) {
+  <div class="mb-5 grid gap-5 lg:grid-cols-2">
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Grades</h2>
+      <ul class="grid gap-2">
+        @for (grade of work.grades; track grade.id) {
+          <li><strong>{{ grade.subject }} · {{ grade.score }}</strong>
+            @if (grade.remarks) { <p class="text-gray-600">{{ grade.remarks }}</p> }
+          </li>
+        } @empty { <li class="text-gray-600">No grades yet.</li> }
+      </ul>
+    </section>
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Assignments</h2>
+      <ul class="grid gap-2">
+        @for (item of work.assignments; track item.id) {
+          <li><strong>{{ item.title }}</strong> <span class="text-gray-600">· Due {{ item.dueDate | date:'medium' }}</span>
+            @if (item.description) { <p class="text-gray-600">{{ item.description }}</p> }
+          </li>
+        } @empty { <li class="text-gray-600">No assignments yet.</li> }
+      </ul>
+    </section>
+  </div>
+}
+
+<div class="grid gap-5 lg:grid-cols-2">
+  <section class="school-panel">
+    <h2 class="mb-3 text-lg font-semibold">Notifications</h2>
+    @if (inboxError()) {
+      <p class="school-error" role="alert">{{ inboxError() }}</p>
+    } @else if (notifications(); as inbox) {
+      <ul class="grid gap-3">
+        @for (notice of inbox; track notice.id) {
+          <li class="border-b border-gray-100 pb-2 last:border-0">
+            <strong>{{ notice.kind === 'GRADE_POSTED' ? 'New grade' : 'New assignment' }} · {{ notice.title }}</strong>
+            <p class="text-sm text-gray-600">{{ childName(notice.studentId) }} · {{ notice.deliveredAt | date:'medium' }}</p>
+          </li>
+        } @empty { <li class="text-gray-600">No notifications yet.</li> }
+      </ul>
+    } @else {
+      <p role="status">Loading notifications…</p>
+    }
+  </section>
+  <section class="school-panel">
+    <h2 class="mb-3 text-lg font-semibold">Tuition history</h2>
+    @if (paymentError()) {
+      <p class="school-error" role="alert">{{ paymentError() }}</p>
+    } @else if (payments(); as records) {
+      <ul class="grid gap-2">
+        @for (payment of records; track payment.id) {
+          <li><strong>{{ payment.studentName }}</strong> · {{ payment.month }} · {{ payment.amount | currency:'MAD' }}
+            <span class="text-gray-600">· {{ payment.paid ? 'Paid' : 'Unpaid' }}</span>
+          </li>
+        } @empty { <li class="text-gray-600">No tuition records yet.</li> }
+      </ul>
+    }
+  </section>
+</div>

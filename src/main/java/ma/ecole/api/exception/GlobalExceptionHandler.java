@@ -3,6 +3,7 @@ package ma.ecole.api.exception;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -107,5 +108,14 @@ public class GlobalExceptionHandler {
                 request.getDescription(false).replace("uri=", "")
         );
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    public ResponseEntity<ErrorResponse> handleUnavailableDataSource(DataAccessResourceFailureException ex,
+                                                                    WebRequest request) {
+        logger.warn("Data store unavailable", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new ErrorResponse(LocalDateTime.now(), 503,
+                "Service Unavailable", "The data store is temporarily unavailable",
+                request.getDescription(false).replace("uri=", "")));
     }
 }

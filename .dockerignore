@@ -1,5 +1,7 @@
-**
-!pom.xml
-!src/
-!src/main/
-!src/main/**
+.git
+.local
+.env
+.env.*
+target
+gateway/target
+frontend

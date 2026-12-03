@@ -2,6 +2,9 @@ package ma.ecole.api.controller;
 
 import jakarta.validation.Valid;
 import ma.ecole.api.dto.*;
+import ma.ecole.api.material.CourseMaterial;
+import ma.ecole.api.material.CourseMaterialRequest;
+import ma.ecole.api.service.CourseMaterialService;
 import ma.ecole.api.service.TeacherService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -16,10 +19,13 @@ public class TeacherController {
 
     private final TeacherService teacherService;
     private final UserRepository userRepository;
+    private final CourseMaterialService materialService;
 
-    public TeacherController(TeacherService teacherService, UserRepository userRepository) {
+    public TeacherController(TeacherService teacherService, UserRepository userRepository,
+                             CourseMaterialService materialService) {
         this.teacherService = teacherService;
         this.userRepository = userRepository;
+        this.materialService = materialService;
     }
 
     private Long getUserId(Authentication auth) {
@@ -39,6 +45,23 @@ public class TeacherController {
     @PostMapping("/courses")
     public ResponseEntity<CourseResponse> createCourse(@Valid @RequestBody CreateCourseRequest request, Authentication authentication) {
         return ResponseEntity.ok(teacherService.createCourse(getUserId(authentication), request));
+    }
+
+    @GetMapping("/classrooms/{classroomId}/courses")
+    public List<CourseResponse> getClassroomCourses(@PathVariable Long classroomId, Authentication authentication) {
+        return teacherService.getClassroomCourses(getUserId(authentication), classroomId);
+    }
+
+    @GetMapping("/courses/{courseId}/material")
+    public CourseMaterial getCourseMaterial(@PathVariable Long courseId, Authentication authentication) {
+        return materialService.getForTeacher(getUserId(authentication), courseId);
+    }
+
+    @PutMapping("/courses/{courseId}/material")
+    public CourseMaterial publishCourseMaterial(@PathVariable Long courseId,
+                                                 @Valid @RequestBody CourseMaterialRequest request,
+                                                 Authentication authentication) {
+        return materialService.publish(getUserId(authentication), courseId, request);
     }
 
     @PostMapping("/classrooms/{classroomId}/assignments")

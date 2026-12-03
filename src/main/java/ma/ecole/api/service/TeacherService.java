@@ -74,6 +74,18 @@ public class TeacherService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<CourseResponse> getClassroomCourses(Long teacherId, Long classroomId) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new ResourceNotFoundException("Teacher not found"));
+        Classroom classroom = classroomRepository.findById(classroomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Classroom not found"));
+        verifyTeacherAssignedToClassroom(teacher, classroom);
+        return courseRepository.findByClassroomId(classroomId).stream()
+                .map(this::mapToCourseResponse)
+                .toList();
+    }
+
     @Transactional
     public CourseResponse createCourse(Long teacherId, CreateCourseRequest request) {
         Teacher teacher = teacherRepository.findById(teacherId)

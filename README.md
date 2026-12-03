@@ -1,33 +1,42 @@
 # Private School e-Service
 
-A school portal for four roles. Administrators set up accounts, classrooms, enrollment, parent links, and tuition records. Teachers publish coursework and grades for their assigned classrooms. Students see their own work and grades. Parents see schoolwork for their linked children, payment history, and an inbox for grade and assignment updates.
+A school portal for administrators, teachers, parents, and students. Administrators manage accounts, classroom assignments, enrollment, and tuition records. Teachers publish coursework and grades for their classrooms. Students access assigned work and course materials. Parents see schoolwork for their linked children and receive asynchronous grade and assignment notifications.
 
-**Stack** · Java 17 · Spring Boot 3.5 · Spring Security · JWT · Spring Data JPA · MariaDB · React 18 · Docker Compose · GitHub Actions
+**Stack** · Spring Boot 3 · Spring Security · JWT · Spring Cloud Gateway · Angular · PostgreSQL · MongoDB · Apache Kafka · Docker Compose
 
-## Run locally with Docker
+## Architecture
 
-1. Copy `.env.example` to `.env`. Fill in `DB_PASSWORD`, `JWT_SECRET`, and `BOOTSTRAP_ADMIN_PASSWORD`. The JWT signing key must be Base64-encoded and contain at least 32 random bytes. You can generate one with `openssl rand -base64 32`, or with PowerShell 7:
+| Component | Responsibility |
+| --- | --- |
+| Angular 21 and Nginx | Four role-specific dashboards and a same-origin `/api` proxy |
+| Spring Cloud Gateway | Routes `/api/v1/**` to the school API and forwards the bearer token |
+| Spring Boot school API | Authenticates requests, enforces role and record access, serves school workflows, and hosts the Kafka publisher and listener |
+| PostgreSQL | Accounts, classroom membership, course metadata, grades, tuition, notification outbox, and parent inbox |
+| MongoDB | Structured course material documents keyed by the PostgreSQL course ID |
+| Kafka | Asynchronous delivery from the outbox publisher to the parent inbox consumer |
+
+## Run locally
+
+1. Copy `.env.example` to `.env` and set the PostgreSQL password, both MongoDB passwords, a bootstrap admin password of at least 12 characters, and a Base64-encoded JWT key with at least 32 random bytes. Generate the key with `openssl rand -base64 32` or, in PowerShell 7:
 
    ```powershell
    [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
    ```
 
-2. Start the services with `docker compose up --build`, then open [the local portal](http://localhost:8080). Sign in with your bootstrap administrator email and password. The bootstrap process creates the account once. You can set `BOOTSTRAP_ADMIN_ENABLED=false` and remove the bootstrap password from `.env` after setup.
-3. Create a classroom, a teacher, a parent and a student. In **Class and family links**, assign the teacher to the class, enroll the student and link the parent. Sign in as the teacher to post a grade or assignment, then sign in as the parent to see the update. The notification worker runs every three seconds and the parent inbox polls every five seconds.
+2. Run `docker compose up --build` and open [the local school portal](http://localhost:8080). The Angular app uses Nginx to reach the gateway. Use the administrator credentials from `.env` to sign in.
+3. Create a classroom, teacher, student, and parent. Assign the teacher, enroll the student in the classroom, and link the parent. Sign in as the teacher to create a course and add material sections. Sign in as the student to read those sections. Post a grade or assignment and check the parent's inbox after a few seconds.
 
-Compose publishes the portal on loopback. Nginx proxies requests under `/api` to Spring Boot. MariaDB stores the records and notification queue on a named volume. This is a local demo setup with Hibernate schema updates. For a new installation, use a fresh MariaDB database. Data from the upstream PostgreSQL environment requires a separate migration.
+The Compose stack uses local Docker volumes. MongoDB creates the application database user when its data directory is initialized. After creating the first administrator, turn off `BOOTSTRAP_ADMIN_ENABLED` and remove its password from `.env`. The broker is a single-node local KRaft broker. Only the web port is published on the host.
 
-## Verify changes
+## Verify builds
 
-| Check | Command or location |
-| --- | --- |
-| Backend tests and JAR | `bash ./mvnw verify` or `.\mvnw.cmd verify` on Windows |
-| Frontend bundle | From `frontend`, run `npm ci` and `npm run build` with Node.js 24 |
-| Compose configuration | `docker compose config --quiet` after filling in `.env` |
-| CI | [ci.yml](.github/workflows/ci.yml) checks the backend against a MariaDB service, builds React, and builds both container images |
+- **School API** runs with Java 17. Use `bash ./mvnw verify` or `.\mvnw.cmd verify` on Windows.
+- **Spring Cloud Gateway** uses the same wrapper with `-f gateway/pom.xml verify`.
+- **Angular** requires Node.js 24 for the supplied container setup. In `frontend`, run `npm ci`, `npm run build`, and `npm test -- --watch=false`.
+- **Compose** can be checked with `docker compose config --quiet` after filling in `.env`.
 
-The local Maven suite defaults to an isolated in-memory H2 database. The workflow supplies a disposable MariaDB test database through `SCHOOL_TEST_DB_*`. Never target the application database with the test profile because the tests recreate its schema.
+The API tests use H2 in PostgreSQL compatibility mode and test doubles for MongoDB and the Kafka broker. The gateway test forwards a real local HTTP request to a test backend. The Compose demo provides the real PostgreSQL, MongoDB, and Kafka services.
 
 ## Interview preparation
 
-Start with [INTERVIEW_GUIDE.md](INTERVIEW_GUIDE.md) for the request flow, code locations, practice questions, and wording for the revised stack. [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md) contains the original project requirements.
+Start with [the interview guide](INTERVIEW_GUIDE.md). It walks through the Kafka and MongoDB request flows, maps the stack to source files, and gives practice questions. [The original requirements](CAHIER_DES_CHARGES.md) describe the wider project scope.

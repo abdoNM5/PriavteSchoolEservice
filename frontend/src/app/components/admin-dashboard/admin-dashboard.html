@@ -1,0 +1,112 @@
+<h1 class="mb-5 text-2xl font-semibold">School administration</h1>
+@if (loadError()) { <p class="school-error mb-3" role="alert">{{ loadError() }}</p> }
+@if (message) { <p class="mb-3 text-green-800" role="status">{{ message }}</p> }
+@if (error) { <p class="school-error mb-3" role="alert">{{ error }}</p> }
+
+@if (data(); as school) {
+  <dl class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="school-panel"><dt>Classrooms</dt><dd class="text-2xl font-semibold">{{ school.stats.totalClassrooms }}</dd></div>
+    <div class="school-panel"><dt>Teachers</dt><dd class="text-2xl font-semibold">{{ school.stats.totalTeachers }}</dd></div>
+    <div class="school-panel"><dt>Students</dt><dd class="text-2xl font-semibold">{{ school.stats.totalStudents }}</dd></div>
+    <div class="school-panel"><dt>Parents</dt><dd class="text-2xl font-semibold">{{ school.stats.totalParents }}</dd></div>
+  </dl>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Create a classroom</h2>
+      <form class="school-form" #roomForm="ngForm" (ngSubmit)="createClassroom()">
+        <label>Name<input name="roomName" [(ngModel)]="classroom.name" maxlength="100" required></label>
+        <label>Grade level<input name="gradeLevel" [(ngModel)]="classroom.gradeLevel" maxlength="50" required></label>
+        <label>Capacity (optional)<input name="capacity" type="number" min="1" step="1" [(ngModel)]="classroom.capacity"></label>
+        <button class="school-button" [disabled]="roomForm.invalid || busy">Create classroom</button>
+      </form>
+      <ul class="mt-4 grid gap-2">
+        @for (room of school.classrooms; track room.id) {
+          <li>{{ room.name }} · {{ room.gradeLevel }} @if (room.capacity) { · Capacity {{ room.capacity }} }</li>
+        }
+      </ul>
+    </section>
+
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Create an account</h2>
+      <form class="school-form" #accountForm="ngForm" (ngSubmit)="createAccount()">
+        <label>Role
+          <select name="role" [(ngModel)]="role" (ngModelChange)="account.extra = ''">
+            <option value="teachers">Teacher</option>
+            <option value="parents">Parent</option>
+            <option value="students">Student</option>
+          </select>
+        </label>
+        <label>First name<input name="firstName" [(ngModel)]="account.firstName" maxlength="50" required></label>
+        <label>Last name<input name="lastName" [(ngModel)]="account.lastName" maxlength="50" required></label>
+        <label>Email<input name="email" type="email" email [(ngModel)]="account.email" maxlength="100" required></label>
+        <label>Initial password<input name="password" type="password" autocomplete="new-password"
+          [(ngModel)]="account.password" minlength="8" maxlength="72" required></label>
+        <label>{{ extraFields[role].label }}
+          <input name="extra" [(ngModel)]="account.extra" [maxLength]="extraFields[role].max" required>
+        </label>
+        <button class="school-button" [disabled]="accountForm.invalid || busy">Create account</button>
+      </form>
+    </section>
+
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Assign a teacher</h2>
+      <form class="school-form" #teacherForm="ngForm" (ngSubmit)="assignTeacher()">
+        <label>Teacher<select name="teacher" [(ngModel)]="teacherLink.teacher" required>
+          <option [ngValue]="null">Choose a teacher</option>
+          @for (teacher of school.teachers; track teacher.id) { <option [ngValue]="teacher.id">{{ name(teacher) }}</option> }
+        </select></label>
+        <label>Classroom<select name="classroom" [(ngModel)]="teacherLink.classroom" required>
+          <option [ngValue]="null">Choose a classroom</option>
+          @for (room of school.classrooms; track room.id) { <option [ngValue]="room.id">{{ room.name }}</option> }
+        </select></label>
+        <button class="school-button" [disabled]="teacherForm.invalid || busy">Assign teacher</button>
+      </form>
+    </section>
+
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Enroll a student</h2>
+      <form class="school-form" #studentForm="ngForm" (ngSubmit)="enrollStudent()">
+        <label>Student<select name="student" [(ngModel)]="studentLink.student" required>
+          <option [ngValue]="null">Choose a student</option>
+          @for (student of school.students; track student.id) { <option [ngValue]="student.id">{{ name(student) }}</option> }
+        </select></label>
+        <label>Classroom<select name="classroom" [(ngModel)]="studentLink.classroom" required>
+          <option [ngValue]="null">Choose a classroom</option>
+          @for (room of school.classrooms; track room.id) { <option [ngValue]="room.id">{{ room.name }}</option> }
+        </select></label>
+        <button class="school-button" [disabled]="studentForm.invalid || busy">Enroll student</button>
+      </form>
+    </section>
+
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Link a parent and child</h2>
+      <form class="school-form" #familyForm="ngForm" (ngSubmit)="linkParent()">
+        <label>Parent<select name="parent" [(ngModel)]="familyLink.parent" required>
+          <option [ngValue]="null">Choose a parent</option>
+          @for (parent of school.parents; track parent.id) { <option [ngValue]="parent.id">{{ name(parent) }}</option> }
+        </select></label>
+        <label>Student<select name="student" [(ngModel)]="familyLink.student" required>
+          <option [ngValue]="null">Choose a student</option>
+          @for (student of school.students; track student.id) { <option [ngValue]="student.id">{{ name(student) }}</option> }
+        </select></label>
+        <button class="school-button" [disabled]="familyForm.invalid || busy">Link parent</button>
+      </form>
+    </section>
+
+    <section class="school-panel">
+      <h2 class="mb-3 text-lg font-semibold">Record a tuition payment</h2>
+      <form class="school-form" #paymentForm="ngForm" (ngSubmit)="recordPayment()">
+        <label>Student<select name="student" [(ngModel)]="payment.student" required>
+          <option [ngValue]="null">Choose a student</option>
+          @for (student of school.students; track student.id) { <option [ngValue]="student.id">{{ name(student) }}</option> }
+        </select></label>
+        <label>Billing month<input name="month" type="month" [(ngModel)]="payment.month" required></label>
+        <label>Amount (MAD)<input name="amount" type="number" min="0.01" step="0.01" [(ngModel)]="payment.amount" required></label>
+        <button class="school-button" [disabled]="paymentForm.invalid || busy">Record payment</button>
+      </form>
+    </section>
+  </div>
+} @else if (!loadError()) {
+  <p class="text-gray-600" role="status">Loading administration…</p>
+}

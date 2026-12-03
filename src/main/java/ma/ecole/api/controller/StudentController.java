@@ -1,11 +1,14 @@
 package ma.ecole.api.controller;
 
 import ma.ecole.api.dto.*;
+import ma.ecole.api.material.CourseMaterial;
 import ma.ecole.api.repository.UserRepository;
 import ma.ecole.api.service.StudentService;
+import ma.ecole.api.service.CourseMaterialService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -17,10 +20,13 @@ public class StudentController {
 
     private final StudentService studentService;
     private final UserRepository userRepository;
+    private final CourseMaterialService materialService;
 
-    public StudentController(StudentService studentService, UserRepository userRepository) {
+    public StudentController(StudentService studentService, UserRepository userRepository,
+                             CourseMaterialService materialService) {
         this.studentService = studentService;
         this.userRepository = userRepository;
+        this.materialService = materialService;
     }
 
     private Long getUserId(Authentication auth) {
@@ -35,6 +41,11 @@ public class StudentController {
     @GetMapping("/announcements")
     public ResponseEntity<List<AnnouncementResponse>> getAnnouncements(Authentication authentication) {
         return ResponseEntity.ok(studentService.getAnnouncements(getUserId(authentication)));
+    }
+
+    @GetMapping("/courses/{courseId}/material")
+    public CourseMaterial getCourseMaterial(@PathVariable Long courseId, Authentication authentication) {
+        return materialService.getForStudent(getUserId(authentication), courseId);
     }
 
     @GetMapping("/assignments")

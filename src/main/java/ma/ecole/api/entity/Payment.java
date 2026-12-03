@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments", uniqueConstraints =
-        @UniqueConstraint(name = "uq_payment_student_month", columnNames = {"student_id", "billing_month"}))
+        @UniqueConstraint(name = "uq_payment_student_month", columnNames = {"student_id", "month"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,7 +29,7 @@ public class Payment {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
 
-    @Column(name = "billing_month", nullable = false, length = 50)
+    @Column(nullable = false, length = 50)
     private String month;
 
     @Column(nullable = false)

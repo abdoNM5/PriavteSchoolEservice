@@ -1,0 +1,19 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: school-gateway
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 10s
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: school-api
+              uri: ${SCHOOL_API_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/v1/**
