@@ -8,6 +8,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
+import static ma.ecole.api.entity.ParentNotification.Kind.ASSIGNMENT_POSTED;
+import static ma.ecole.api.entity.ParentNotification.Kind.GRADE_POSTED;
+
 @Service
 public class TeacherService {
     private final CourseRepository courseRepository;
@@ -17,8 +22,9 @@ public class TeacherService {
     private final ClassroomRepository classroomRepository;
     private final TeacherRepository teacherRepository;
     private final StudentRepository studentRepository;
+    private final NotificationService notificationService;
 
-    public TeacherService(CourseRepository courseRepository, AssignmentRepository assignmentRepository, AnnouncementRepository announcementRepository, GradeRepository gradeRepository, ClassroomRepository classroomRepository, TeacherRepository teacherRepository, StudentRepository studentRepository) {
+    public TeacherService(CourseRepository courseRepository, AssignmentRepository assignmentRepository, AnnouncementRepository announcementRepository, GradeRepository gradeRepository, ClassroomRepository classroomRepository, TeacherRepository teacherRepository, StudentRepository studentRepository, NotificationService notificationService) {
         this.courseRepository = courseRepository;
         this.assignmentRepository = assignmentRepository;
         this.announcementRepository = announcementRepository;
@@ -26,18 +32,46 @@ public class TeacherService {
         this.classroomRepository = classroomRepository;
         this.teacherRepository = teacherRepository;
         this.studentRepository = studentRepository;
+        this.notificationService = notificationService;
     }
 
     private void verifyTeacherAssignedToClassroom(Teacher teacher, Classroom classroom) {
-        if (!classroom.getTeachers().contains(teacher)) {
+        if (classroom.getTeachers().stream().noneMatch(assigned -> assigned.getId().equals(teacher.getId()))) {
             throw new AccessDeniedException("Teacher is not assigned to this classroom");
         }
     }
 
     private void verifyTeacherCanGradeStudent(Teacher teacher, Student student) {
-        if (student.getClassroom() == null || !student.getClassroom().getTeachers().contains(teacher)) {
+        if (student.getClassroom() == null) {
             throw new AccessDeniedException("Student is not in any of your assigned classrooms");
         }
+        verifyTeacherAssignedToClassroom(teacher, student.getClassroom());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClassroomResponse> getClassrooms(Long teacherId) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new ResourceNotFoundException("Teacher not found"));
+        return teacher.getClassrooms().stream().map(classroom -> {
+            ClassroomResponse response = new ClassroomResponse();
+            response.setId(classroom.getId());
+            response.setName(classroom.getName());
+            response.setGradeLevel(classroom.getLevel());
+            return response;
+        }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentSummary> getClassroomStudents(Long teacherId, Long classroomId) {
+        Teacher teacher = teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new ResourceNotFoundException("Teacher not found"));
+        Classroom classroom = classroomRepository.findById(classroomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Classroom not found"));
+        verifyTeacherAssignedToClassroom(teacher, classroom);
+        return studentRepository.findByClassroomIdOrderByLastNameAscFirstNameAsc(classroomId).stream()
+                .map(student -> new StudentSummary(student.getId(), student.getFirstName(),
+                        student.getLastName(), student.getStudentNumber()))
+                .toList();
     }
 
     @Transactional
@@ -76,6 +110,9 @@ public class TeacherService {
         assignment.setTeacher(teacher);
         assignment.setClassroom(classroom);
         assignment = assignmentRepository.save(assignment);
+        for (Student student : classroom.getStudents()) {
+            notificationService.queueForParent(student, ASSIGNMENT_POSTED, assignment.getTitle());
+        }
         return mapToAssignmentResponse(assignment);
     }
 
@@ -116,6 +153,7 @@ public class TeacherService {
         grade.setTeacher(teacher);
         grade.setStudent(student);
         grade = gradeRepository.save(grade);
+        notificationService.queueForParent(student, GRADE_POSTED, grade.getSubject());
         return mapToGradeResponse(grade);
     }
 

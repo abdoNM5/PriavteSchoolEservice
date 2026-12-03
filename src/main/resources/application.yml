@@ -1,17 +1,23 @@
 spring:
   datasource:
-    url: jdbc:postgresql://ep-solitary-cherry-a4st8g9y-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
-    username: neondb_owner
-    password: npg_6VqjWpLH8kxw
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/school}
+    username: ${DB_USER:school}
+    password: ${DB_PASSWORD:}
   jpa:
+    open-in-view: false
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${DB_DDL_AUTO:update}
     properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
+      hibernate.hbm2ddl.halt_on_error: true
 
-jwt:
-  secret: ThisIsAReallyLongSecretKeyForJwtTokenGeneration12345
-  expiration: 86400000
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    ttl: ${JWT_TTL:PT1H}
+  bootstrap:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  notifications:
+    dispatch: ${NOTIFICATION_DISPATCH:true}
+    interval-ms: ${NOTIFICATION_INTERVAL_MS:3000}

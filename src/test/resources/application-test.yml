@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: ${SCHOOL_TEST_DB_URL:jdbc:h2:mem:school;MODE=MariaDB;DB_CLOSE_DELAY=-1}
+    username: ${SCHOOL_TEST_DB_USER:sa}
+    password: ${SCHOOL_TEST_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  jwt:
+    secret: dGVzdC1vbmx5LWtleS1mb3Itc2Nob29sLWFwaS0xMjM=
+  bootstrap:
+    enabled: true
+    email: admin@example.test
+    password: test-admin-setup
+  notifications:
+    dispatch: false

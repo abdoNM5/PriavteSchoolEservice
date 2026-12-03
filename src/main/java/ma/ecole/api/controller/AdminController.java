@@ -2,7 +2,6 @@ package ma.ecole.api.controller;
 
 import jakarta.validation.Valid;
 import ma.ecole.api.dto.*;
-import ma.ecole.api.entity.Classroom;
 import ma.ecole.api.service.AdminService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -63,6 +62,11 @@ public class AdminController {
     @GetMapping("/stats")
     public ResponseEntity<AdminStatsResponse> getDashboardStats() {
         return ResponseEntity.ok(adminService.getDashboardStats());
+    }
+
+    @PostMapping("/payments")
+    public ResponseEntity<PaymentResponse> recordPayment(@Valid @RequestBody PaymentRequest request) {
+        return ResponseEntity.ok(adminService.recordPayment(request));
     }
 
     @GetMapping("/students")

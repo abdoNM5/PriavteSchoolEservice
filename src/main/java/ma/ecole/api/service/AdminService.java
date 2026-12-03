@@ -4,10 +4,11 @@ import ma.ecole.api.dto.*;
 import ma.ecole.api.entity.*;
 import ma.ecole.api.exception.ResourceNotFoundException;
 import ma.ecole.api.repository.*;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 public class AdminService {
@@ -17,14 +18,19 @@ public class AdminService {
     private final TeacherRepository teacherRepository;
     private final ParentRepository parentRepository;
     private final ClassroomRepository classroomRepository;
+    private final PaymentRepository paymentRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AdminService(UserRepository userRepository, StudentRepository studentRepository, TeacherRepository teacherRepository, ParentRepository parentRepository, ClassroomRepository classroomRepository, PasswordEncoder passwordEncoder) {
+    public AdminService(UserRepository userRepository, StudentRepository studentRepository,
+                        TeacherRepository teacherRepository, ParentRepository parentRepository,
+                        ClassroomRepository classroomRepository, PaymentRepository paymentRepository,
+                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
         this.parentRepository = parentRepository;
         this.classroomRepository = classroomRepository;
+        this.paymentRepository = paymentRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -132,10 +138,28 @@ public class AdminService {
         Teacher teacher = teacherRepository.findById(teacherId)
                 .orElseThrow(() -> new ResourceNotFoundException("Teacher not found"));
                 
-        if (!classroom.getTeachers().contains(teacher)) {
+        if (classroom.getTeachers().stream().noneMatch(assigned -> assigned.getId().equals(teacherId))) {
             classroom.getTeachers().add(teacher);
             classroomRepository.save(classroom);
         }
+    }
+
+    @Transactional
+    public PaymentResponse recordPayment(PaymentRequest request) {
+        Student student = studentRepository.findById(request.studentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+        if (student.getParent() == null) {
+            throw new IllegalArgumentException("Link the student to a parent before recording payment");
+        }
+
+        Payment payment = new Payment();
+        payment.setStudent(student);
+        payment.setParent(student.getParent());
+        payment.setAmount(request.amount());
+        payment.setMonth(request.month());
+        payment.setPaid(true);
+        payment.setPaymentDate(LocalDateTime.now());
+        return PaymentResponse.from(paymentRepository.save(payment));
     }
 
     @Transactional
@@ -169,24 +193,28 @@ public class AdminService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public java.util.List<StudentResponse> getAllStudents() {
         return studentRepository.findAll().stream()
                 .map(this::mapToStudentResponse)
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public java.util.List<TeacherResponse> getAllTeachers() {
         return teacherRepository.findAll().stream()
                 .map(this::mapToTeacherResponse)
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public java.util.List<ParentResponse> getAllParents() {
         return parentRepository.findAll().stream()
                 .map(this::mapToParentResponse)
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public java.util.List<ClassroomResponse> getAllClassrooms() {
         return classroomRepository.findAll().stream()
                 .map(classroom -> {

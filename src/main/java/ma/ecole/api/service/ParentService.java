@@ -14,10 +14,18 @@ import java.util.stream.Collectors;
 public class ParentService {
     private final ParentRepository parentRepository;
     private final PaymentRepository paymentRepository;
+    private final StudentRepository studentRepository;
+    private final StudentService studentService;
+    private final NotificationService notificationService;
 
-    public ParentService(ParentRepository parentRepository, PaymentRepository paymentRepository) {
+    public ParentService(ParentRepository parentRepository, PaymentRepository paymentRepository,
+                         StudentRepository studentRepository, StudentService studentService,
+                         NotificationService notificationService) {
         this.parentRepository = parentRepository;
         this.paymentRepository = paymentRepository;
+        this.studentRepository = studentRepository;
+        this.studentService = studentService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -32,8 +40,27 @@ public class ParentService {
     @Transactional(readOnly = true)
     public List<PaymentResponse> getPayments(Long parentId) {
         return paymentRepository.findByParentId(parentId).stream()
-                .map(this::mapToPaymentResponse)
+                .map(PaymentResponse::from)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<GradeResponse> getChildGrades(Long parentId, Long studentId) {
+        return studentService.getGrades(findChild(parentId, studentId).getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssignmentResponse> getChildAssignments(Long parentId, Long studentId) {
+        return studentService.getAssignments(findChild(parentId, studentId).getId());
+    }
+
+    public List<NotificationResponse> getNotifications(Long parentId) {
+        return notificationService.getInbox(parentId);
+    }
+
+    private Student findChild(Long parentId, Long studentId) {
+        return studentRepository.findByIdAndParentId(studentId, parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Child not found"));
     }
 
     private StudentResponse mapToStudentResponse(Student student) {
@@ -52,16 +79,4 @@ public class ParentService {
         return res;
     }
 
-    private PaymentResponse mapToPaymentResponse(Payment payment) {
-        PaymentResponse res = new PaymentResponse();
-        res.setId(payment.getId());
-        res.setAmount(payment.getAmount());
-        res.setMonth(payment.getMonth());
-        res.setPaid(payment.isPaid());
-        res.setPaymentDate(payment.getPaymentDate());
-        res.setParentId(payment.getParent().getId());
-        res.setStudentId(payment.getStudent().getId());
-        res.setStudentName(payment.getStudent().getFirstName() + " " + payment.getStudent().getLastName());
-        return res;
-    }
 }

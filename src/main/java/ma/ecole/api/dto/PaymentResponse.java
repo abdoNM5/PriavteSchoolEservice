@@ -1,16 +1,15 @@
 package ma.ecole.api.dto;
 
-import lombok.Data;
+import ma.ecole.api.entity.Payment;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Data
-public class PaymentResponse {
-    private Long id;
-    private Double amount;
-    private String month;
-    private boolean isPaid;
-    private LocalDateTime paymentDate;
-    private Long parentId;
-    private Long studentId;
-    private String studentName;
+public record PaymentResponse(Long id, BigDecimal amount, String month, boolean paid,
+                              LocalDateTime paymentDate, Long parentId, Long studentId, String studentName) {
+    public static PaymentResponse from(Payment payment) {
+        var student = payment.getStudent();
+        return new PaymentResponse(payment.getId(), payment.getAmount(), payment.getMonth(), payment.isPaid(),
+                payment.getPaymentDate(), payment.getParent().getId(), student.getId(),
+                student.getFirstName() + " " + student.getLastName());
+    }
 }

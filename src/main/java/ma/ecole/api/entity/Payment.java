@@ -9,10 +9,12 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "payments", uniqueConstraints =
+        @UniqueConstraint(name = "uq_payment_student_month", columnNames = {"student_id", "billing_month"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,11 +26,11 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private Double amount;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal amount;
 
-    @Column(nullable = false, length = 50)
-    private String month; // e.g., "September 2024"
+    @Column(name = "billing_month", nullable = false, length = 50)
+    private String month;
 
     @Column(nullable = false)
     private boolean isPaid = false;

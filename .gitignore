@@ -24,6 +24,7 @@ hs_err_pid*
 replay_pid*
 
 # Spring Boot
+/.local/
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
